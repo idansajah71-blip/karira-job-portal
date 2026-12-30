@@ -16,6 +16,7 @@ export const APP_SIGNATURE = 'karira-job-portal';
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
   brandName: 'Karira',
+  logoUrl: '',
   tagline: 'Careers, made human.',
   primaryColor: '#2447E0',
   accentColor: '#F59E0B',

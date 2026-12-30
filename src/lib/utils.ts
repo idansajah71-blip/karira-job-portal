@@ -105,6 +105,13 @@ export function isHttpUrl(value: string): boolean {
   }
 }
 
+/** True for a full http(s) image URL or an inline data:image/… payload (uploads). */
+export function isImageUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (/^data:image\//i.test(trimmed)) return true;
+  return isHttpUrl(trimmed);
+}
+
 export function isValidNavHref(value: string): boolean {
   const v = value.trim();
   if (v.startsWith('/') && !v.startsWith('//')) return !/\s/.test(v);

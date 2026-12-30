@@ -33,6 +33,7 @@ import {
   closingInfo,
   isHexColor,
   isHttpUrl,
+  isImageUrl,
   isValidEmail,
   isValidNavHref,
   isValidPhone,
@@ -232,8 +233,8 @@ export function validateCompanyForm(
   if (values.email.trim() && !isValidEmail(values.email)) {
     e.email = 'Enter a valid email address (or leave empty).';
   }
-  if (values.logoUrl.trim() && !isHttpUrl(values.logoUrl)) {
-    e.logoUrl = 'Enter a full image URL starting with https:// (or leave empty to use a monogram).';
+  if (values.logoUrl.trim() && !isImageUrl(values.logoUrl)) {
+    e.logoUrl = 'Enter a full image URL starting with https://, upload an image, or leave empty to use a monogram.';
   }
   if (!isHexColor(values.brandColor)) e.brandColor = 'Choose a valid hex color, e.g. #2447E0.';
 
@@ -271,8 +272,8 @@ export function validateArticleForm(
 
   if (!values.category.trim()) e.category = 'Choose or add a category.';
   if (!values.author.trim()) e.author = 'Author name is required.';
-  if (values.coverUrl.trim() && !isHttpUrl(values.coverUrl)) {
-    e.coverUrl = 'Enter a full image URL starting with https:// (or leave empty for a generated cover).';
+  if (values.coverUrl.trim() && !isImageUrl(values.coverUrl)) {
+    e.coverUrl = 'Enter a full image URL starting with https://, upload an image, or leave empty for a generated cover.';
   }
   if (!values.publishedAt) e.publishedAt = 'Select a publish date.';
   else if (Number.isNaN(new Date(values.publishedAt).getTime())) e.publishedAt = 'Enter a valid date.';
@@ -435,7 +436,7 @@ function normalizeCompany(raw: unknown, path: string, errors: string[]): Company
   const email = str(raw.email).trim();
   if (email && !isValidEmail(email)) errors.push(`${path}: "email" is not a valid email address.`);
   const logoUrl = str(raw.logoUrl).trim();
-  if (logoUrl && !isHttpUrl(logoUrl)) errors.push(`${path}: "logoUrl" must be a full http(s) URL.`);
+  if (logoUrl && !isImageUrl(logoUrl)) errors.push(`${path}: "logoUrl" must be a full http(s) URL or an inline image data URL.`);
   if (errors.length > start) return null;
 
   const now = new Date().toISOString();
@@ -564,7 +565,7 @@ function normalizeArticle(raw: unknown, path: string, errors: string[]): Article
     errors.push(`${path}: "publishedAt" is not a valid date.`);
   }
   const coverUrl = str(raw.coverUrl).trim();
-  if (coverUrl && !isHttpUrl(coverUrl)) errors.push(`${path}: "coverUrl" must be a full http(s) URL.`);
+  if (coverUrl && !isImageUrl(coverUrl)) errors.push(`${path}: "coverUrl" must be a full http(s) URL or an inline image data URL.`);
   if (errors.length > start) return null;
   const now = new Date().toISOString();
   const publishedAt = validDateOrNull(raw.publishedAt) ?? now;
@@ -701,6 +702,7 @@ function normalizeAppearance(raw: unknown, path: string, errors: string[]): Appe
     'contactEmail',
     'contactPhone',
     'contactAddress',
+    'logoUrl',
   ];
   for (const key of stringKeys) {
     const value = raw[key];

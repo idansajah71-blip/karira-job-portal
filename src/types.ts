@@ -144,6 +144,8 @@ export interface Application {
 
 export interface AppearanceSettings {
   brandName: string;
+  /** Header/footer brand logo: remote URL or compressed data URL. Empty = default mark. */
+  logoUrl?: string;
   tagline: string;
   primaryColor: string;
   accentColor: string;

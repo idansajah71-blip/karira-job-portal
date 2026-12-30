@@ -35,6 +35,7 @@ import {
   type SegmentedOption,
 } from '../../components/ui/Form';
 import { ConfirmDialog } from '../../components/ui/Modal';
+import { ImagePicker } from '../../components/ui/ImageField';
 import { ArticleCover } from '../../components/ui/Media';
 import { AdminPageHeader, EmptyState } from '../../components/ui/Misc';
 import { useToast } from '../../components/ui/Toast';
@@ -546,19 +547,27 @@ function ArticleEditor({ articleId }: { articleId: string | null }) {
               </div>
               <div className="mt-4">
                 <Field
-                  label="Cover image URL"
+                  label="Cover image"
                   htmlFor="article-cover-url"
                   optional
                   error={errors.coverUrl}
-                  hint="Leave empty to use a generated illustration based on the category."
+                  hint="Upload an image, paste a full https:// URL, or leave empty to use a generated illustration based on the category."
                 >
+                  <ImagePicker
+                    id="article-cover-file"
+                    value={values.coverUrl}
+                    onChange={(next) => update('coverUrl', next)}
+                    maxDimension={1200}
+                    previewClassName="h-14 w-24"
+                    hint="PNG, JPG, WEBP, or SVG · up to 2 MB · resized to 1200px automatically"
+                  />
                   <input
                     id="article-cover-url"
                     type="url"
                     value={values.coverUrl}
                     onChange={(event) => update('coverUrl', event.target.value)}
                     placeholder="https://example.com/cover.jpg"
-                    className="input"
+                    className="input mt-2"
                     autoComplete="off"
                     aria-invalid={errors.coverUrl ? true : undefined}
                     aria-describedby={describedBy('article-cover-url', errors.coverUrl, true)}

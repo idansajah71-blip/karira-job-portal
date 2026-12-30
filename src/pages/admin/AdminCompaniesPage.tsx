@@ -43,6 +43,7 @@ import {
   Switch,
 } from '../../components/ui/Form';
 import { ConfirmDialog, Modal } from '../../components/ui/Modal';
+import { ImagePicker } from '../../components/ui/ImageField';
 import { ActionMenu, type ActionMenuItem } from '../../components/ui/ActionMenu';
 import { CompanyLogo } from '../../components/ui/Media';
 import { AdminPageHeader, EmptyState } from '../../components/ui/Misc';
@@ -695,19 +696,26 @@ function CompanyFormModal({ company, onClose }: { company: Company | null; onClo
                 </div>
               </Field>
               <Field
-                label="Logo image URL"
+                label="Logo image"
                 htmlFor="company-logo-url"
                 optional
                 error={errors.logoUrl}
-                hint="Square PNG, JPG, or SVG on https. Leave empty to use the monogram."
+                hint="Upload a square image, or paste a full https:// URL. Leave empty to use the monogram."
               >
+                <ImagePicker
+                  id="company-logo-file"
+                  value={values.logoUrl}
+                  onChange={(next) => update('logoUrl', next)}
+                  maxDimension={512}
+                  previewClassName="h-16 w-16"
+                />
                 <input
                   id="company-logo-url"
                   type="url"
                   value={values.logoUrl}
                   onChange={(event) => update('logoUrl', event.target.value)}
                   placeholder="https://example.com/logo.png"
-                  className="input"
+                  className="input mt-2"
                   autoComplete="off"
                   aria-invalid={errors.logoUrl ? true : undefined}
                   aria-describedby={describedBy('company-logo-url', errors.logoUrl, true)}

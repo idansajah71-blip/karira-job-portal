@@ -19,6 +19,7 @@ import {
   cn,
   contrastText,
   isHexColor,
+  isImageUrl,
   isTooLightForText,
   isValidEmail,
   normalizeHex,
@@ -33,6 +34,7 @@ import {
   type SegmentedOption,
 } from '../../components/ui/Form';
 import { ConfirmDialog } from '../../components/ui/Modal';
+import { ImagePicker } from '../../components/ui/ImageField';
 import { AdminPageHeader } from '../../components/ui/Misc';
 import { useToast } from '../../components/ui/Toast';
 
@@ -55,6 +57,9 @@ function validateAppearance(values: AppearanceSettings): AppearanceErrors {
   const e: AppearanceErrors = {};
   if (!values.brandName.trim()) e.brandName = 'Brand name is required.';
   else if (values.brandName.trim().length > LIMITS.brandName) e.brandName = `Keep the brand name under ${LIMITS.brandName} characters so it fits the header.`;
+  if (values.logoUrl?.trim() && !isImageUrl(values.logoUrl)) {
+    e.logoUrl = 'Enter a full image URL starting with https://, upload an image, or leave empty for the default mark.';
+  }
   if (values.tagline.trim().length > LIMITS.tagline) e.tagline = `Keep the tagline under ${LIMITS.tagline} characters.`;
   if (!isHexColor(values.primaryColor)) e.primaryColor = 'Enter a valid hex color, e.g. #2447E0.';
   if (!isHexColor(values.accentColor)) e.accentColor = 'Enter a valid hex color, e.g. #F59E0B.';
@@ -75,6 +80,7 @@ function cleanAppearance(values: AppearanceSettings): AppearanceSettings {
   return {
     ...values,
     brandName: values.brandName.trim(),
+    logoUrl: (values.logoUrl ?? '').trim(),
     tagline: values.tagline.trim(),
     primaryColor: normalizeHex(values.primaryColor).toUpperCase(),
     accentColor: normalizeHex(values.accentColor).toUpperCase(),
@@ -262,6 +268,33 @@ export function AppearancePage() {
                   />
                 </Field>
               </div>
+
+              <Field
+                label="Brand logo"
+                htmlFor="ap-logo-url"
+                optional
+                error={errors.logoUrl}
+                hint="Shown in the header, mobile menu, and footer. Upload an image or paste a full https:// URL — leave empty for the default mark."
+              >
+                <ImagePicker
+                  id="ap-logo-file"
+                  value={draft.logoUrl ?? ''}
+                  onChange={(next) => update('logoUrl', next)}
+                  maxDimension={512}
+                  previewClassName="h-16 w-16"
+                />
+                <input
+                  id="ap-logo-url"
+                  type="url"
+                  value={draft.logoUrl ?? ''}
+                  onChange={(event) => update('logoUrl', event.target.value)}
+                  placeholder="https://example.com/logo.png"
+                  className="input mt-2"
+                  autoComplete="off"
+                  aria-invalid={errors.logoUrl ? true : undefined}
+                  aria-describedby={describedBy('ap-logo-url', errors.logoUrl)}
+                />
+              </Field>
 
               <div>
                 <p className="field-label">Color presets</p>
