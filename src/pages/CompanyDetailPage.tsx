@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -14,8 +15,8 @@ import {
 import { useDB } from '../lib/store';
 import { useDocumentTitle } from '../lib/hooks';
 import { publishedJobs, sortByNewest } from '../lib/jobs';
-import { contrastText, darken, formatDate, isValidEmail, mixHex, pluralize, toExternalUrl } from '../lib/utils';
-import { CompanyLogo } from '../components/ui/Media';
+import { cn, contrastText, darken, formatDate, isValidEmail, mixHex, pluralize, toExternalUrl } from '../lib/utils';
+import { CompanyLogo, useImageLoaded } from '../components/ui/Media';
 import { EmptyState, SectionHeading } from '../components/ui/Misc';
 import { JobCard } from '../components/public/JobCard';
 
@@ -24,6 +25,14 @@ export function CompanyDetailPage() {
   const company = useDB((s) => s.companies.find((c) => c.slug === slug));
   const jobs = useDB((s) => s.jobs);
   useDocumentTitle(company ? company.name : 'Company not found');
+
+  const coverUrl = company?.coverUrl?.trim() ?? '';
+  const cover = useImageLoaded(coverUrl);
+  const [coverFailed, setCoverFailed] = useState(false);
+  useEffect(() => {
+    setCoverFailed(false);
+  }, [coverUrl]);
+  const showCover = Boolean(coverUrl) && !coverFailed;
 
   if (!company) {
     return (
@@ -97,22 +106,45 @@ export function CompanyDetailPage() {
               background: `linear-gradient(120deg, ${brandColor} 0%, ${darken(brandColor, 0.35)} 100%)`,
             }}
           >
-            <svg className="absolute inset-0 h-full w-full opacity-25" aria-hidden="true">
-              <defs>
-                <pattern id="company-banner-dots" width="26" height="26" patternUnits="userSpaceOnUse">
-                  <circle cx="2" cy="2" r="1.3" fill="#ffffff" />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#company-banner-dots)" />
-            </svg>
+            {showCover ? (
+              <>
+                {!cover.loaded ? <span className="img-shimmer absolute inset-0" aria-hidden="true" /> : null}
+                <img
+                  ref={cover.ref}
+                  src={coverUrl}
+                  alt=""
+                  className={cn(
+                    'absolute inset-0 h-full w-full object-cover transition-opacity duration-300',
+                    cover.loaded ? 'opacity-100' : 'opacity-0',
+                  )}
+                  onLoad={cover.onLoad}
+                  onError={() => setCoverFailed(true)}
+                />
+              </>
+            ) : (
+              <>
+                <svg className="absolute inset-0 h-full w-full opacity-25" aria-hidden="true">
+                  <defs>
+                    <pattern id="company-banner-dots" width="26" height="26" patternUnits="userSpaceOnUse">
+                      <circle cx="2" cy="2" r="1.3" fill="#ffffff" />
+                    </pattern>
+                  </defs>
+                  <rect width="100%" height="100%" fill="url(#company-banner-dots)" />
+                </svg>
+                <span
+                  className="absolute -right-10 -top-16 h-56 w-56 rounded-full opacity-30 blur-2xl"
+                  style={{ background: mixHex(brandColor, '#ffffff', 0.5) }}
+                  aria-hidden="true"
+                />
+              </>
+            )}
             <span
-              className="absolute -right-10 -top-16 h-56 w-56 rounded-full opacity-30 blur-2xl"
-              style={{ background: mixHex(brandColor, '#ffffff', 0.5) }}
-              aria-hidden="true"
-            />
-            <span
-              className="absolute right-8 top-5 hidden items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] sm:inline-flex"
-              style={{ background: 'rgba(255,255,255,0.16)', color: '#ffffff' }}
+              className="absolute right-8 top-5 z-10 hidden items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] sm:inline-flex"
+              style={{
+                background: showCover ? 'rgba(15,23,42,0.55)' : 'rgba(255,255,255,0.16)',
+                color: '#ffffff',
+                backdropFilter: showCover ? 'blur(6px)' : undefined,
+              }}
             >
               <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
               {company.industry || 'Company'}

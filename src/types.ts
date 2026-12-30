@@ -58,6 +58,8 @@ export interface Company {
   culture: string[];
   benefits: string[];
   logoUrl?: string;
+  /** Optional banner photo for the company page header; empty = generated gradient. */
+  coverUrl?: string;
   brandColor: string;
   featured: boolean;
   createdAt: string;

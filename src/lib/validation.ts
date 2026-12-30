@@ -82,6 +82,7 @@ export interface CompanyFormValues {
   website: string;
   email: string;
   logoUrl: string;
+  coverUrl: string;
   brandColor: string;
   about: string;
   culture: string[];
@@ -235,6 +236,9 @@ export function validateCompanyForm(
   }
   if (values.logoUrl.trim() && !isImageUrl(values.logoUrl)) {
     e.logoUrl = 'Enter a full image URL starting with https://, upload an image, or leave empty to use a monogram.';
+  }
+  if (values.coverUrl.trim() && !isImageUrl(values.coverUrl)) {
+    e.coverUrl = 'Enter a full image URL starting with https://, upload an image, or leave empty for the generated banner.';
   }
   if (!isHexColor(values.brandColor)) e.brandColor = 'Choose a valid hex color, e.g. #2447E0.';
 
@@ -437,6 +441,8 @@ function normalizeCompany(raw: unknown, path: string, errors: string[]): Company
   if (email && !isValidEmail(email)) errors.push(`${path}: "email" is not a valid email address.`);
   const logoUrl = str(raw.logoUrl).trim();
   if (logoUrl && !isImageUrl(logoUrl)) errors.push(`${path}: "logoUrl" must be a full http(s) URL or an inline image data URL.`);
+  const coverUrl = str(raw.coverUrl).trim();
+  if (coverUrl && !isImageUrl(coverUrl)) errors.push(`${path}: "coverUrl" must be a full http(s) URL or an inline image data URL.`);
   if (errors.length > start) return null;
 
   const now = new Date().toISOString();
@@ -454,6 +460,7 @@ function normalizeCompany(raw: unknown, path: string, errors: string[]): Company
     culture: normalizeStringArray(raw.culture),
     benefits: normalizeStringArray(raw.benefits),
     logoUrl,
+    coverUrl,
     brandColor: isHexColor(brandColor) ? normalizeHex(brandColor) : '#475569',
     featured: raw.featured === true,
     createdAt: validDateOrNull(raw.createdAt) ?? now,

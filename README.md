@@ -19,8 +19,9 @@ A modern job portal for the Indonesian market: a public recruitment site plus an
 
 **Employer studio (`/admin`)**
 - Dashboard, jobs CRUD + publish / archive / duplicate with slug & validation rules
-- Companies, articles (Write/Preview editor, publish workflow) — all support **image uploads**
-  (auto-compressed to keep localStorage small) for company logos, article covers, and the brand logo
+- Companies (logo + optional banner photo — empty falls back to the generated color banner),
+  articles (Write/Preview editor, publish workflow) — all support **image uploads**
+  (auto-compressed to keep localStorage small) for company logos, banners, article covers, and the brand logo
 - Application pipeline (status, detail modal, job filter)
 - Custom application form builder (types, required, reorder, hide, reset to defaults)
 - Appearance & navigation editors with live preview (brand logo upload, colors, hero copy)

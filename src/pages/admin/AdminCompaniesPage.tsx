@@ -696,6 +696,33 @@ function CompanyFormModal({ company, onClose }: { company: Company | null; onClo
                 </div>
               </Field>
               <Field
+                label="Banner image"
+                htmlFor="company-cover-url"
+                optional
+                error={errors.coverUrl}
+                hint="Shown at the top of the public company page. Upload a wide photo, or paste a full https:// URL — leave empty for the generated color banner."
+              >
+                <ImagePicker
+                  id="company-cover-file"
+                  value={values.coverUrl}
+                  onChange={(next) => update('coverUrl', next)}
+                  maxDimension={1600}
+                  previewClassName="h-16 w-28"
+                  hint="PNG, JPG, WEBP, or SVG · up to 2 MB · resized to 1600px automatically"
+                />
+                <input
+                  id="company-cover-url"
+                  type="url"
+                  value={values.coverUrl}
+                  onChange={(event) => update('coverUrl', event.target.value)}
+                  placeholder="https://example.com/banner.jpg"
+                  className="input mt-2"
+                  autoComplete="off"
+                  aria-invalid={errors.coverUrl ? true : undefined}
+                  aria-describedby={describedBy('company-cover-url', errors.coverUrl, true)}
+                />
+              </Field>
+              <Field
                 label="Logo image"
                 htmlFor="company-logo-url"
                 optional

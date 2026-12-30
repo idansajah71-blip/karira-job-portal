@@ -8,7 +8,7 @@ import type { Article, Company } from '../../types';
 /*  Shared: track when an <img> finishes decoding so a shimmer can show        */
 /* -------------------------------------------------------------------------- */
 
-function useImageLoaded(src: string) {
+export function useImageLoaded(src: string) {
   const ref = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(false);
 

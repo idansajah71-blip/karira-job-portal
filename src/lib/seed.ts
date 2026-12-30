@@ -169,7 +169,7 @@ export const DEFAULT_CUSTOM_FIELDS: CustomField[] = [
 
 function seedCompanies(): Company[] {
   const now = new Date().toISOString();
-  const base = { createdAt: now, updatedAt: now, logoUrl: '' };
+  const base = { createdAt: now, updatedAt: now, logoUrl: '', coverUrl: '' };
   return [
     {
       ...base,
