@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastProvider, useToast } from './components/ui/Toast';
@@ -35,6 +35,21 @@ function ScrollToTop() {
   return null;
 }
 
+/** Shows a thin progress bar at the top of the viewport while the route changes. */
+function RouteProgress() {
+  const { pathname } = useLocation();
+  const [run, setRun] = useState(0);
+  useEffect(() => {
+    setRun((n) => n + 1);
+  }, [pathname]);
+  if (run === 0) return null;
+  return (
+    <div className="route-progress" key={run} aria-hidden="true">
+      <span />
+    </div>
+  );
+}
+
 /** Shows a friendly toast if the browser refuses to persist data to localStorage. */
 function StorageErrorListener() {
   const toast = useToast();
@@ -55,10 +70,16 @@ function StorageErrorListener() {
 function AppShell() {
   useAppearanceEffect();
 
+  // Drop the first-paint boot splash once React has painted.
+  useEffect(() => {
+    document.getElementById('boot-splash')?.remove();
+  }, []);
+
   return (
     <>
       <StorageErrorListener />
       <ScrollToTop />
+      <RouteProgress />
       <Routes>
         {/* Public site */}
         <Route path="/" element={<PublicLayout />}>

@@ -1,8 +1,26 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useDB } from '../../lib/store';
 import { cn, contrastText, darken, initials, mixHex } from '../../lib/utils';
 import { articleCoverTheme } from '../../lib/visuals';
 import type { Article, Company } from '../../types';
+
+/* -------------------------------------------------------------------------- */
+/*  Shared: track when an <img> finishes decoding so a shimmer can show        */
+/* -------------------------------------------------------------------------- */
+
+function useImageLoaded(src: string) {
+  const ref = useRef<HTMLImageElement | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    setLoaded(false);
+    const el = ref.current;
+    // Cached images may already be complete before React attaches onLoad.
+    if (el && el.complete && el.naturalWidth > 0) setLoaded(true);
+  }, [src]);
+
+  return { loaded, ref, onLoad: () => setLoaded(true) };
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Brand logo                                                                */
@@ -20,6 +38,7 @@ export function Logo({
   const brandName = useDB((s) => s.appearance.brandName) || 'Karira';
   const logoUrl = (useDB((s) => s.appearance.logoUrl) ?? '').trim();
   const [failed, setFailed] = useState(false);
+  const image = useImageLoaded(logoUrl);
 
   useEffect(() => {
     setFailed(false);
@@ -35,12 +54,20 @@ export function Logo({
         aria-hidden="true"
       >
         {showImage ? (
-          <img
-            src={logoUrl}
-            alt=""
-            className="h-full w-full object-cover"
-            onError={() => setFailed(true)}
-          />
+          <>
+            {!image.loaded ? <span className="img-shimmer absolute inset-0" aria-hidden="true" /> : null}
+            <img
+              ref={image.ref}
+              src={logoUrl}
+              alt=""
+              className={cn(
+                'relative h-full w-full object-cover transition-opacity duration-300',
+                image.loaded ? 'opacity-100' : 'opacity-0',
+              )}
+              onLoad={image.onLoad}
+              onError={() => setFailed(true)}
+            />
+          </>
         ) : (
           <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" style={{ color: 'var(--brand-contrast)' }}>
             <path d="M6.5 19V5" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" />
@@ -87,6 +114,7 @@ export function CompanyLogo({
 }) {
   const [failed, setFailed] = useState(false);
   const logoUrl = company.logoUrl?.trim() ?? '';
+  const image = useImageLoaded(logoUrl);
 
   useEffect(() => {
     setFailed(false);
@@ -109,13 +137,21 @@ export function CompanyLogo({
       }}
     >
       {showImage ? (
-        <img
-          src={logoUrl}
-          alt={`${company.name} logo`}
-          className="h-full w-full object-cover"
-          loading="lazy"
-          onError={() => setFailed(true)}
-        />
+        <>
+          {!image.loaded ? <span className="img-shimmer absolute inset-0" aria-hidden="true" /> : null}
+          <img
+            ref={image.ref}
+            src={logoUrl}
+            alt={`${company.name} logo`}
+            className={cn(
+              'relative h-full w-full object-cover transition-opacity duration-300',
+              image.loaded ? 'opacity-100' : 'opacity-0',
+            )}
+            loading="lazy"
+            onLoad={image.onLoad}
+            onError={() => setFailed(true)}
+          />
+        </>
       ) : (
         <span
           className={cn('grid h-full w-full place-items-center font-display font-extrabold tracking-tight', dims.box.split(' ').slice(2).join(' '))}
@@ -151,6 +187,7 @@ export function ArticleCover({
   const [failed, setFailed] = useState(false);
   const patternId = `cover-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const coverUrl = article.coverUrl?.trim() ?? '';
+  const image = useImageLoaded(coverUrl);
 
   useEffect(() => {
     setFailed(false);
@@ -163,11 +200,17 @@ export function ArticleCover({
   if (showImage) {
     return (
       <div className={cn('relative overflow-hidden bg-slate-100', className)}>
+        {!image.loaded ? <span className="img-shimmer absolute inset-0" aria-hidden="true" /> : null}
         <img
+          ref={image.ref}
           src={coverUrl}
           alt=""
-          className="h-full w-full object-cover"
+          className={cn(
+            'relative h-full w-full object-cover transition-opacity duration-300',
+            image.loaded ? 'opacity-100' : 'opacity-0',
+          )}
           loading="lazy"
+          onLoad={image.onLoad}
           onError={() => setFailed(true)}
         />
       </div>

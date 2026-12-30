@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Image as ImageIcon, Upload, X } from 'lucide-react';
+import { AlertCircle, Image as ImageIcon, Loader2, Upload, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { readImageFile } from '../../lib/image';
 
@@ -97,7 +97,11 @@ export function ImagePicker({
               onClick={() => inputRef.current?.click()}
               disabled={disabled || busy}
             >
-              <Upload className="h-4 w-4" aria-hidden="true" />
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Upload className="h-4 w-4" aria-hidden="true" />
+              )}
               {busy ? 'Processing…' : hasValue ? 'Replace image' : uploadLabel}
             </button>
             {hasValue ? (

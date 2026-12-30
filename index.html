@@ -10,9 +10,73 @@
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Karira — Find work that fits your life</title>
+    <style>
+      /* First-paint boot splash — self-contained so it shows before the JS bundle loads.
+         React removes #boot-splash on mount; the animation is a failsafe if JS never runs. */
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: #ffffff;
+        animation: boot-failsafe 0.35s ease 6s forwards;
+      }
+      @keyframes boot-failsafe {
+        to { opacity: 0; visibility: hidden; pointer-events: none; }
+      }
+      #boot-splash .boot-mark {
+        width: 52px;
+        height: 52px;
+        border-radius: 15px;
+        background: linear-gradient(135deg, #2447e0 0%, #1730a8 100%);
+        display: grid;
+        place-items: center;
+        box-shadow: 0 12px 26px -10px rgba(36, 71, 224, 0.6);
+        animation: boot-breathe 1.6s ease-in-out infinite;
+      }
+      @keyframes boot-breathe {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+      }
+      #boot-splash .boot-name {
+        font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        color: #0f172a;
+      }
+      #boot-splash .boot-spinner {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 3px solid #e2e8f0;
+        border-top-color: #2447e0;
+        animation: boot-spin 0.75s linear infinite;
+      }
+      @keyframes boot-spin {
+        to { transform: rotate(360deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash .boot-mark, #boot-splash .boot-spinner { animation-duration: 2.4s; }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot-splash" role="status" aria-label="Loading Karira">
+      <span class="boot-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.5 19V5" />
+          <path d="M17.8 5.6 9.6 12l8.2 6.4" />
+        </svg>
+      </span>
+      <span class="boot-spinner" aria-hidden="true"></span>
+      <span class="boot-name">Karira</span>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

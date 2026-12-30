@@ -6,6 +6,11 @@ A modern job portal for the Indonesian market: a public recruitment site plus an
 
 ## Features
 
+**Loading polish**
+- First-paint boot splash (inline HTML/CSS, shown while the JS bundle loads)
+- Thin top progress bar on route changes, shimmer placeholders while images decode,
+  spinner state on image uploads — all respect `prefers-reduced-motion`
+
 **Public site**
 - Job listings with keyword search, category/location/type/mode/experience facets, sorting, pagination, and removable filter chips
 - Job detail pages with an apply wizard (multi-step, validates custom application fields, resume file rules, review before submit)
