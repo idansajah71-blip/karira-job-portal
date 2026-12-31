@@ -17,3 +17,6 @@ npm-debug.log*
 yarn-error.log*
 .DS_Store
 Thumbs.db
+
+# Local cloud-sync test database
+.karira.sqlite

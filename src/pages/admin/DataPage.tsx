@@ -1,13 +1,16 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   ClipboardCopy,
+  Cloud,
   DatabaseBackup,
   Download,
   FileJson,
   HardDrive,
+  KeyRound,
+  Loader2,
   RotateCcw,
   ShieldCheck,
   Trash2,
@@ -17,8 +20,9 @@ import {
 import { buildExportJSON, useDB } from '../../lib/store';
 import { copyToClipboard, useDocumentTitle } from '../../lib/hooks';
 import { STORAGE_KEY } from '../../lib/seed';
-import { parseImportText, type ImportResult } from '../../lib/validation';
-import type { DatabaseSnapshot } from '../../types';
+import { parseImportText, validateImportObject, type ImportResult } from '../../lib/validation';
+import { formatCloudTime, fetchCloudMeta, getSyncKey, loadFromCloud, saveToCloud, setSyncKey, type CloudMeta } from '../../lib/sync';
+import type { DatabaseSnapshot, ExportEnvelope } from '../../types';
 import { formatNumber, safeDate } from '../../lib/utils';
 import { ConfirmDialog } from '../../components/ui/Modal';
 import { AdminPageHeader } from '../../components/ui/Misc';
@@ -61,6 +65,33 @@ export function DataPage() {
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
+
+  // Cloud database (PHP + SQL) status.
+  const [cloudStatus, setCloudStatus] = useState<'checking' | 'ready' | 'empty' | 'unavailable'>('checking');
+  const [cloudMeta, setCloudMeta] = useState<CloudMeta | null>(null);
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [syncKeyValue, setSyncKeyValue] = useState(() => getSyncKey());
+  const [savingCloud, setSavingCloud] = useState(false);
+  const [loadingCloud, setLoadingCloud] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const meta = await fetchCloudMeta();
+        if (cancelled) return;
+        setCloudMeta(meta);
+        setCloudStatus(meta ? 'ready' : 'empty');
+      } catch (err) {
+        if (cancelled) return;
+        setCloudStatus('unavailable');
+        setCloudError(err instanceof Error ? err.message : 'Cloud API not reachable.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Size of the exact JSON a backup download would produce right now. Derived from
   // the live snapshot instead of localStorage so it is correct on first visit too.
@@ -188,6 +219,43 @@ export function DataPage() {
     setPasteOutcome(null);
     setPastedText('');
     toast.success('All data deleted', 'Your workspace is empty. You can add companies and jobs from scratch or restore the demo content.');
+  };
+
+  const saveCloud = async () => {
+    setSavingCloud(true);
+    try {
+      const envelope = JSON.parse(buildExportJSON()) as ExportEnvelope;
+      const meta = await saveToCloud(envelope);
+      setCloudMeta(meta);
+      setCloudStatus('ready');
+      setCloudError(null);
+      toast.success('Saved to cloud database', `Workspace (${formatBytes(meta.bytes)}), including photos, is now stored in SQL.`);
+    } catch (err) {
+      toast.error('Could not save to cloud', err instanceof Error ? err.message : 'Unexpected error.');
+    } finally {
+      setSavingCloud(false);
+    }
+  };
+
+  const loadCloud = async () => {
+    setLoadingCloud(true);
+    try {
+      const envelope = await loadFromCloud();
+      if (!envelope) {
+        toast.info('No cloud backup yet', 'Nothing is stored in SQL yet — use “Save to cloud” first.');
+        return;
+      }
+      const result = validateImportObject(envelope);
+      if (!result.ok) {
+        toast.error('Cloud backup is not valid', result.errors.slice(0, 3).join(' · '));
+        return;
+      }
+      askImport(result, 'Cloud database backup');
+    } catch (err) {
+      toast.error('Could not load from cloud', err instanceof Error ? err.message : 'Unexpected error.');
+    } finally {
+      setLoadingCloud(false);
+    }
   };
 
   return (
@@ -406,6 +474,108 @@ export function DataPage() {
           </div>
         </section>
       </div>
+
+      {/* Cloud database (PHP + SQL) */}
+      <section className="card mt-5 p-5 sm:p-6" aria-labelledby="data-cloud-heading">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-sky-50 text-sky-600">
+              <Cloud className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 id="data-cloud-heading" className="text-base font-bold text-slate-950">
+                Cloud database (MySQL)
+              </h2>
+              <p className="mt-0.5 max-w-xl text-sm leading-relaxed text-slate-500">
+                Save this workspace — including uploaded photos — to your hosting’s SQL database through the bundled{' '}
+                <span className="font-mono text-xs text-slate-600">api.php</span>, then load it back in any browser.
+                Local storage keeps working even when the cloud is empty.
+              </p>
+              {cloudStatus === 'checking' ? (
+                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500" role="status">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  Checking cloud status…
+                </p>
+              ) : cloudStatus === 'ready' && cloudMeta ? (
+                <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700" role="status">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  Last saved {formatCloudTime(cloudMeta.updatedAt) ?? 'just now'} · {formatBytes(cloudMeta.bytes)} stored in
+                  SQL
+                </p>
+              ) : cloudStatus === 'empty' ? (
+                <p className="mt-1.5 text-xs text-slate-500" role="status">
+                  Connected, but no cloud backup yet — nothing is stored in SQL yet.
+                </p>
+              ) : (
+                <p className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-amber-700" role="alert">
+                  <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {cloudError ?? 'Cloud API not reachable.'} Upload{' '}
+                    <span className="font-mono text-[11px]">api.php</span> +{' '}
+                    <span className="font-mono text-[11px]">config.php</span> and set your database credentials — see
+                    DEPLOY.md.
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap gap-2.5">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => void saveCloud()}
+              disabled={savingCloud || loadingCloud}
+            >
+              {savingCloud ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Upload className="h-4 w-4" aria-hidden="true" />
+              )}
+              Save to cloud
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => void loadCloud()}
+              disabled={savingCloud || loadingCloud}
+            >
+              {loadingCloud ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4" aria-hidden="true" />
+              )}
+              Load from cloud
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-end gap-4 border-t border-slate-100 pt-4">
+          <div className="w-full max-w-xs min-w-0">
+            <label htmlFor="cloud-api-key" className="field-label">
+              <KeyRound className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              API key
+              <span className="text-xs font-normal text-slate-400">Optional</span>
+            </label>
+            <input
+              id="cloud-api-key"
+              type="password"
+              value={syncKeyValue}
+              onChange={(event) => {
+                setSyncKeyValue(event.target.value);
+                setSyncKey(event.target.value);
+              }}
+              placeholder="Only if apiKey is set in config.php"
+              className="input"
+              autoComplete="off"
+            />
+          </div>
+          <p className="field-hint max-w-md flex-1">
+            Stored in this browser only. Leave empty unless you enabled <span className="font-mono text-[11px]">apiKey</span>{' '}
+            in <span className="font-mono text-[11px]">config.php</span> on the server.
+          </p>
+        </div>
+      </section>
 
       {/* Danger zone */}
       <section className="card mt-5 border-rose-200/80 p-5 sm:p-6" aria-labelledby="data-danger-heading">

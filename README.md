@@ -48,7 +48,19 @@ npm run build      # type-check + build to dist/
 - First visit seeds demo content (16 jobs, 8 companies, 6 articles, 10 form fields, 5 applications)
 - Corrupt or partially broken stored data is salvaged record-by-record; invalid records are dropped, links are de-duplicated, navigation is capped at 8 items
 - Use **Data & backup** in the admin to export or re-import a workspace as JSON
+- Optional **cloud database**: the bundled PHP API (`api.php`) stores the whole
+  workspace — photos included — as one JSON document in a SQL table
+  (`karira_workspace`). Sync manually via **Save to cloud / Load from cloud**
+  in the admin. See [DEPLOY.md](DEPLOY.md).
+
+## Deployment
+
+Static build + PHP API, ready for shared hosting (InfinityFree, free
+`*.page.gd` domain): see the full Indonesian walkthrough in
+[DEPLOY.md](DEPLOY.md) — upload the contents of `dist/`, fill in
+`config.php`, done.
 
 ## Limitations
 
-- Demo only: no backend, no authentication (the admin panel is open), applications are simulated and only the resume file *name* is stored
+- Demo only: no authentication (the admin panel is open), applications are simulated and only the resume file *name* is stored
+- Cloud sync is a manual one-document backup — not a multi-user backend
