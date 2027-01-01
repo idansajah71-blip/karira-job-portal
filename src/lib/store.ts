@@ -12,6 +12,10 @@ import type {
   Job,
   JobStatus,
   NavItem,
+  PortfolioItem,
+  User,
+  UserProfile,
+  UserRole,
 } from '../types';
 import {
   APP_SIGNATURE,
@@ -47,6 +51,7 @@ const DATA_KEYS: Array<keyof DatabaseSnapshot> = [
   'appearance',
   'navItems',
   'savedJobIds',
+  'users',
 ];
 
 export function snapshotOf(state: DatabaseSnapshot): DatabaseSnapshot {
@@ -59,6 +64,7 @@ export function snapshotOf(state: DatabaseSnapshot): DatabaseSnapshot {
     appearance: state.appearance,
     navItems: state.navItems,
     savedJobIds: state.savedJobIds,
+    users: state.users,
   };
 }
 
@@ -182,11 +188,28 @@ export interface DB extends DatabaseSnapshot {
   /* Saved jobs */
   toggleSaved(jobId: string): boolean;
   clearSaved(): void;
+  /* Accounts */
+  registerUser(input: { name: string; email: string; passwordHash: string }): { ok: boolean; error?: string; user?: User };
+  updateUser(id: string, patch: { name?: string; profile?: Partial<UserProfile> }): User | null;
+  setUserRole(id: string, role: UserRole): { ok: boolean; error?: string };
+  setUserPassword(id: string, passwordHash: string): { ok: boolean; error?: string };
+  deleteUser(id: string): { ok: boolean; error?: string };
+  addPortfolioItem(userId: string, input: PortfolioInput): PortfolioItem;
+  updatePortfolioItem(userId: string, itemId: string, input: PortfolioInput): PortfolioItem | null;
+  deletePortfolioItem(userId: string, itemId: string): void;
   /* Data */
   importSnapshot(snapshot: DatabaseSnapshot): void;
   resetDemoData(): void;
   clearAllData(): void;
   reloadFromStorage(): void;
+}
+
+export interface PortfolioInput {
+  title: string;
+  description: string;
+  imageUrl?: string;
+  link?: string;
+  tags: string[];
 }
 
 /** True while an external (cross-tab) snapshot is being applied to the store. */
@@ -545,13 +568,133 @@ export const useDB = create<DB>()((set, get) => ({
     set({ savedJobIds: [] });
   },
 
+  /* ----------------------------- Accounts -------------------------- */
+  registerUser(input) {
+    const email = input.email.trim().toLowerCase();
+    const exists = get().users.some((u) => u.email.trim().toLowerCase() === email);
+    if (exists) return { ok: false, error: 'An account with that email already exists.' };
+    const now = new Date().toISOString();
+    const user: User = {
+      id: uid('usr'),
+      name: input.name.trim(),
+      email,
+      passwordHash: input.passwordHash,
+      role: 'user',
+      profile: { headline: '', bio: '', location: '', phone: '', website: '', skills: [], avatarUrl: '' },
+      portfolio: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    set((s) => ({ users: [...s.users, user] }));
+    return { ok: true, user };
+  },
+
+  updateUser(id, patch) {
+    const existing = get().users.find((u) => u.id === id);
+    if (!existing) return null;
+    const now = new Date().toISOString();
+    const next: User = {
+      ...existing,
+      name: patch.name !== undefined ? patch.name.trim() : existing.name,
+      profile: patch.profile
+        ? {
+            ...existing.profile,
+            ...patch.profile,
+            skills: patch.profile.skills ? cleanStrings(patch.profile.skills) : existing.profile.skills,
+          }
+        : existing.profile,
+      updatedAt: now,
+    };
+    if (next.name.length < 2) return null;
+    set((s) => ({ users: s.users.map((u) => (u.id === id ? next : u)) }));
+    return next;
+  },
+
+  setUserRole(id, role) {
+    const user = get().users.find((u) => u.id === id);
+    if (!user) return { ok: false, error: 'Account not found.' };
+    if (user.isCore) return { ok: false, error: 'The core admin account’s role can never be changed.' };
+    if (user.role === role) return { ok: true };
+    const now = new Date().toISOString();
+    set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, role, updatedAt: now } : u)) }));
+    return { ok: true };
+  },
+
+  setUserPassword(id, passwordHash) {
+    const user = get().users.find((u) => u.id === id);
+    if (!user) return { ok: false, error: 'Account not found.' };
+    const now = new Date().toISOString();
+    set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, passwordHash, updatedAt: now } : u)) }));
+    return { ok: true };
+  },
+
+  deleteUser(id) {
+    const user = get().users.find((u) => u.id === id);
+    if (!user) return { ok: false, error: 'Account not found.' };
+    if (user.isCore) return { ok: false, error: 'The core admin account cannot be deleted.' };
+    set((s) => ({ users: s.users.filter((u) => u.id !== id) }));
+    return { ok: true };
+  },
+
+  addPortfolioItem(userId, input) {
+    const now = new Date().toISOString();
+    const item: PortfolioItem = {
+      id: uid('pf'),
+      title: input.title.trim(),
+      description: input.description.trim(),
+      imageUrl: (input.imageUrl ?? '').trim(),
+      link: (input.link ?? '').trim(),
+      tags: cleanStrings(input.tags),
+      createdAt: now,
+      updatedAt: now,
+    };
+    set((s) => ({
+      users: s.users.map((u) => (u.id === userId ? { ...u, portfolio: [item, ...u.portfolio], updatedAt: now } : u)),
+    }));
+    return item;
+  },
+
+  updatePortfolioItem(userId, itemId, input) {
+    const user = get().users.find((u) => u.id === userId);
+    const existing = user?.portfolio.find((p) => p.id === itemId);
+    if (!user || !existing) return null;
+    const now = new Date().toISOString();
+    const next: PortfolioItem = {
+      ...existing,
+      title: input.title.trim(),
+      description: input.description.trim(),
+      imageUrl: (input.imageUrl ?? '').trim(),
+      link: (input.link ?? '').trim(),
+      tags: cleanStrings(input.tags),
+      updatedAt: now,
+    };
+    set((s) => ({
+      users: s.users.map((u) =>
+        u.id === userId ? { ...u, portfolio: u.portfolio.map((p) => (p.id === itemId ? next : p)), updatedAt: now } : u,
+      ),
+    }));
+    return next;
+  },
+
+  deletePortfolioItem(userId, itemId) {
+    const now = new Date().toISOString();
+    set((s) => ({
+      users: s.users.map((u) =>
+        u.id === userId ? { ...u, portfolio: u.portfolio.filter((p) => p.id !== itemId), updatedAt: now } : u,
+      ),
+    }));
+  },
+
   /* ------------------------------ Data ----------------------------- */
   importSnapshot(snapshot) {
     set({ ...snapshot });
   },
 
   resetDemoData() {
-    set({ ...createSeedSnapshot() });
+    const demo = createSeedSnapshot();
+    // Accounts are not demo content — keep them so nobody gets locked out.
+    const users = get().users;
+    set({ ...demo, users });
   },
 
   clearAllData() {

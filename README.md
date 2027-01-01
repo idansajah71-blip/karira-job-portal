@@ -6,6 +6,20 @@ A modern job portal for the Indonesian market: a public recruitment site plus an
 
 ## Features
 
+**Accounts & roles**
+- Sign in / create account (`/signin`, `/signup`) — passwords are salted SHA-256 hashes
+- Roles: **member** (profile + portfolio + apply), **HRD** (jobs & applications),
+  **admin** (everything, incl. People & access)
+- Seeded core admin `admin@karira.id` / `admin123` — its role can never be changed
+  and the account can never be deleted
+- `/admin/*` is guarded: guests are sent to sign in, members see a friendly
+  "no access" page; HRD only sees Dashboard / Jobs / Applications
+
+**Profile & portfolio**
+- `/profile`: edit name, headline, bio, location, phone, website, skills, avatar;
+  change password (requires the current one); add / edit / remove portfolio projects
+- Public profile + portfolio at `/u/:id` (email and phone stay private)
+
 **Loading polish**
 - First-paint boot splash (inline HTML/CSS, shown while the JS bundle loads)
 - Thin top progress bar on route changes, shimmer placeholders while images decode,
@@ -19,6 +33,8 @@ A modern job portal for the Indonesian market: a public recruitment site plus an
 
 **Employer studio (`/admin`)**
 - Dashboard, jobs CRUD + publish / archive / duplicate with slug & validation rules
+- People & access (`/admin/users`): promote members to HRD/admin, reset passwords,
+  delete accounts — the core admin row stays locked
 - Companies (logo + optional banner photo — empty falls back to the generated color banner),
   articles (Write/Preview editor, publish workflow) — all support **image uploads**
   (auto-compressed to keep localStorage small) for company logos, banners, article covers, and the brand logo
@@ -37,10 +53,12 @@ A modern job portal for the Indonesian market: a public recruitment site plus an
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173  (admin at /admin)
+npm run dev        # http://localhost:5173
 npm run preview    # production build served at http://localhost:4173
 npm run build      # type-check + build to dist/
 ```
+
+Demo admin: `admin@karira.id` / `admin123` (sign in from the header).
 
 ## Data & persistence
 
@@ -62,5 +80,5 @@ Static build + PHP API, ready for shared hosting (InfinityFree, free
 
 ## Limitations
 
-- Demo only: no authentication (the admin panel is open), applications are simulated and only the resume file *name* is stored
+- Demo only: accounts are client-side (session in `localStorage`, no server-side sessions), applications are simulated and only the resume file *name* is stored
 - Cloud sync is a manual one-document backup — not a multi-user backend

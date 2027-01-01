@@ -10,17 +10,21 @@ import {
   Inbox,
   LayoutDashboard,
   ListChecks,
+  LogOut,
   Menu,
   Newspaper,
   Palette,
   Plus,
+  Users2,
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useDB } from '../../lib/store';
 import { useLockBodyScroll } from '../../lib/hooks';
+import { ROLE_LABELS, useAuth, useCurrentUser } from '../../lib/auth';
 import { cn } from '../../lib/utils';
 import { Logo } from '../ui/Media';
+import { UserAvatar } from '../UserMenu';
 
 interface NavEntry {
   to: string;
@@ -50,6 +54,10 @@ const NAV_GROUPS: Array<{ label: string; items: NavEntry[] }> = [
     ],
   },
   {
+    label: 'People',
+    items: [{ to: '/admin/users', label: 'Users & roles', icon: Users2 }],
+  },
+  {
     label: 'Site',
     items: [
       { to: '/admin/appearance', label: 'Appearance', icon: Palette },
@@ -61,6 +69,16 @@ const NAV_GROUPS: Array<{ label: string; items: NavEntry[] }> = [
 
 const ALL_ENTRIES = NAV_GROUPS.flatMap((group) => group.items);
 
+/** HRD accounts only see hiring-related pages; settings belong to admins. */
+const HRD_PATHS = new Set(['/admin', '/admin/jobs', '/admin/applications']);
+
+function navGroupsFor(role: 'admin' | 'hrd' | 'user'): Array<{ label: string; items: NavEntry[] }> {
+  if (role === 'admin') return NAV_GROUPS;
+  return NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((entry) => HRD_PATHS.has(entry.to)) })).filter(
+    (group) => group.items.length > 0,
+  );
+}
+
 function isEntryActive(entry: NavEntry, pathname: string): boolean {
   if (entry.exact) return pathname === entry.to || pathname === `${entry.to}/`;
   return pathname === entry.to || pathname.startsWith(`${entry.to}/`);
@@ -69,6 +87,9 @@ function isEntryActive(entry: NavEntry, pathname: string): boolean {
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useLocation().pathname;
   const newApplications = useDB((s) => s.applications.filter((a) => a.status === 'new').length);
+  const user = useCurrentUser();
+  const signOut = useAuth((s) => s.signOut);
+  const groups = navGroupsFor(user?.role ?? 'user');
 
   return (
     <div className="flex h-full flex-col">
@@ -80,10 +101,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
       <div className="flex-1 overflow-y-auto px-3 py-4">
         <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-          Employer studio
+          {user && user.role === 'admin' ? 'Admin studio' : 'Employer studio'}
         </p>
         <nav aria-label="Employer studio" className="space-y-5">
-          {NAV_GROUPS.map((group) => (
+          {groups.map((group) => (
             <div key={group.label}>
               <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
                 {group.label}
@@ -120,6 +141,32 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <div className="shrink-0 space-y-3 border-t border-slate-100 p-3">
+        {user ? (
+          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5">
+            <UserAvatar user={user} className="h-8 w-8 text-[11px]" />
+            <div className="min-w-0 flex-1">
+              <Link
+                to="/profile"
+                onClick={onNavigate}
+                className="block truncate text-sm font-bold text-slate-900 transition-colors hover:text-slate-600"
+              >
+                {user.name}
+              </Link>
+              <p className="truncate text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {ROLE_LABELS[user.role]}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => signOut()}
+              aria-label="Sign out"
+              title="Sign out"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-white hover:text-rose-600"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
         <Link to="/" onClick={onNavigate} className="btn btn-secondary w-full">
           View public site
           <ExternalLink className="h-4 w-4" aria-hidden="true" />

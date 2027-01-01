@@ -6,18 +6,22 @@ import {
   Briefcase,
   Building2,
   Heart,
+  LogIn,
   Mail,
   MapPin,
   Megaphone,
   Menu,
   Phone,
   Plus,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { useDB } from '../../lib/store';
 import { useLockBodyScroll } from '../../lib/hooks';
+import { ROLE_LABELS, isStaff, useAuth, useCurrentUser } from '../../lib/auth';
 import { cn } from '../../lib/utils';
 import { Logo } from '../ui/Media';
+import { UserAvatar, UserMenu } from '../UserMenu';
 
 function isExternal(href: string): boolean {
   return /^https?:\/\//i.test(href);
@@ -158,6 +162,8 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
   const panelRef = useRef<HTMLDivElement>(null);
   const savedCount = useDB((s) => s.savedJobIds.length);
   const brandName = useDB((s) => s.appearance.brandName);
+  const me = useCurrentUser();
+  const signOut = useAuth((s) => s.signOut);
 
   useLockBodyScroll(open);
 
@@ -230,22 +236,61 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
             <NavItems variant="mobile" onNavigate={onClose} />
           </nav>
 
-          <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">For employers</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-              Post a role, review applicants, and shape your careers page.
-            </p>
-            <div className="mt-3.5 flex flex-col gap-2">
-              <Link to="/admin/jobs/new" onClick={onClose} className="btn btn-primary w-full">
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Post a job
-              </Link>
-              <Link to="/admin" onClick={onClose} className="btn btn-secondary w-full">
-                <Building2 className="h-4 w-4" aria-hidden="true" />
-                Employer dashboard
-              </Link>
+          {me ? (
+            <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+              <div className="flex items-center gap-3">
+                <UserAvatar user={me} />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-950">{me.name}</p>
+                  <p className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    {ROLE_LABELS[me.role]}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3.5 flex flex-col gap-2">
+                <Link to="/profile" onClick={onClose} className="btn btn-secondary w-full">
+                  My profile
+                </Link>
+                {isStaff(me) ? (
+                  <Link to="/admin" onClick={onClose} className="btn btn-primary w-full">
+                    <Building2 className="h-4 w-4" aria-hidden="true" />
+                    Dashboard
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    signOut();
+                  }}
+                  className="btn btn-ghost w-full text-rose-600"
+                >
+                  Sign out
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Your account</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                Sign in to manage your profile and portfolio — or create an account to start applying.
+              </p>
+              <div className="mt-3.5 flex flex-col gap-2">
+                <Link to="/signin" onClick={onClose} className="btn btn-primary w-full">
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  Sign in
+                </Link>
+                <Link to="/signup" onClick={onClose} className="btn btn-secondary w-full">
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  Create account
+                </Link>
+                <Link to="/admin/jobs/new" onClick={onClose} className="btn btn-ghost w-full">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Post a job
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
         <div className="safe-bottom border-t border-slate-100 px-5 py-4 text-xs text-slate-500">
           <div className="flex items-center justify-between">
@@ -265,6 +310,7 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
 function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const savedCount = useDB((s) => s.savedJobIds.length);
+  const me = useCurrentUser();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasDrawerOpenRef = useRef(false);
 
@@ -304,16 +350,36 @@ function Header() {
           </nav>
 
           <div className="hidden items-center gap-2 lg:flex">
-            <Link to="/admin" className="btn btn-ghost btn-sm">
-              For employers
-            </Link>
-            <Link to="/admin/jobs/new" className="btn btn-primary btn-sm">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Post a job
-            </Link>
+            {me ? (
+              <>
+                {isStaff(me) ? (
+                  <>
+                    <Link to="/admin" className="btn btn-ghost btn-sm">
+                      Dashboard
+                    </Link>
+                    <Link to="/admin/jobs/new" className="btn btn-primary btn-sm">
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Post a job
+                    </Link>
+                  </>
+                ) : null}
+                <UserMenu user={me} />
+              </>
+            ) : (
+              <>
+                <Link to="/signin" className="btn btn-ghost btn-sm">
+                  Sign in
+                </Link>
+                <Link to="/admin/jobs/new" className="btn btn-primary btn-sm">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Post a job
+                </Link>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 lg:hidden">
+            {me ? <UserMenu user={me} hideName /> : null}
             <Link
               to="/saved"
               className="relative grid h-10 w-10 place-items-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"

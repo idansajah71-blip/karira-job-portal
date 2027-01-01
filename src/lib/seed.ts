@@ -7,12 +7,20 @@ import type {
   DatabaseSnapshot,
   Job,
   NavItem,
+  User,
 } from '../types';
 import { daysAgoISO, daysFromNowISO } from './utils';
 
 export const DB_VERSION = 1;
 export const STORAGE_KEY = 'karira-job-portal-db-v1';
 export const APP_SIGNATURE = 'karira-job-portal';
+
+/** Seeded core admin — role is locked and the account can never be deleted. */
+export const SEED_ADMIN_ID = 'usr_admin';
+export const SEED_ADMIN_EMAIL = 'admin@karira.id';
+/** Precomputed hash of "admin123": "sha256:<salt>:<hex>" (see lib/auth.ts hashPassword). */
+export const SEED_ADMIN_PASSWORD_HASH =
+  'sha256:karira-seed-1:139cfbd3782bb95332f5e84bb7247d8b5944ec7aa2ac760fc859cebc81a6921a';
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
   brandName: 'Karira',
@@ -1260,6 +1268,32 @@ function seedApplications(): Application[] {
   ];
 }
 
+export function seedUsers(): User[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: SEED_ADMIN_ID,
+      name: 'Karira Admin',
+      email: SEED_ADMIN_EMAIL,
+      passwordHash: SEED_ADMIN_PASSWORD_HASH,
+      role: 'admin',
+      isCore: true,
+      profile: {
+        headline: 'Platform administrator',
+        bio: 'Keeper of the Karira workspace.',
+        location: 'Jakarta',
+        phone: '',
+        website: '',
+        skills: [],
+        avatarUrl: '',
+      },
+      portfolio: [],
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+}
+
 export function createSeedSnapshot(): DatabaseSnapshot {
   return {
     jobs: seedJobs(),
@@ -1270,5 +1304,6 @@ export function createSeedSnapshot(): DatabaseSnapshot {
     appearance: { ...DEFAULT_APPEARANCE },
     navItems: DEFAULT_NAV.map((n) => ({ ...n })),
     savedJobIds: [],
+    users: seedUsers(),
   };
 }

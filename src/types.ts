@@ -172,6 +172,51 @@ export interface NavItem {
   visible: boolean;
 }
 
+export const USER_ROLES = ['user', 'hrd', 'admin'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export interface PortfolioItem {
+  id: string;
+  title: string;
+  description: string;
+  /** Optional project image: remote URL or compressed data URL. */
+  imageUrl?: string;
+  link?: string;
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserProfile {
+  /** Short professional headline, e.g. "Frontend Engineer". */
+  headline: string;
+  bio: string;
+  location: string;
+  phone: string;
+  website: string;
+  skills: string[];
+  /** Avatar photo: remote URL or compressed data URL. Empty = initials. */
+  avatarUrl: string;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  /** Salted hash: "sha256:<hex>" (or "fnv:<hex>" fallback on insecure contexts). */
+  passwordHash: string;
+  role: UserRole;
+  /**
+   * Core admin account. Its role can never be changed and it can never be
+   * deleted or demoted — everything else can be managed from Admin → Users.
+   */
+  isCore?: boolean;
+  profile: UserProfile;
+  portfolio: PortfolioItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface DatabaseSnapshot {
   jobs: Job[];
   companies: Company[];
@@ -181,6 +226,7 @@ export interface DatabaseSnapshot {
   appearance: AppearanceSettings;
   navItems: NavItem[];
   savedJobIds: string[];
+  users: User[];
 }
 
 export interface ExportEnvelope {

@@ -7,6 +7,7 @@ import {
   JOB_TYPES,
   RADIUS_OPTIONS,
   SALARY_PERIODS,
+  USER_ROLES,
   WORK_MODES,
   type AppearanceSettings,
   type Application,
@@ -24,11 +25,15 @@ import {
   type JobStatus,
   type JobType,
   type NavItem,
+  type PortfolioItem,
   type RadiusStyle,
   type SalaryPeriod,
+  type User,
+  type UserProfile,
+  type UserRole,
   type WorkMode,
 } from '../types';
-import { APP_SIGNATURE, DB_VERSION, DEFAULT_APPEARANCE, DEFAULT_NAV } from './seed';
+import { APP_SIGNATURE, DB_VERSION, DEFAULT_APPEARANCE, DEFAULT_NAV, SEED_ADMIN_EMAIL, seedUsers } from './seed';
 import {
   closingInfo,
   isHexColor,
@@ -687,6 +692,136 @@ function normalizeNavItem(raw: unknown, path: string, errors: string[]): NavItem
   return { id, label, href, visible: raw.visible !== false };
 }
 
+function normalizePortfolioItem(raw: unknown, path: string, errors: string[]): PortfolioItem | null {
+  if (!isRecord(raw)) {
+    errors.push(`${path}: expected an object.`);
+    return null;
+  }
+  const start = errors.length;
+  const id = str(raw.id).trim();
+  const title = str(raw.title).trim();
+  if (!id) errors.push(`${path}: missing "id".`);
+  if (!title) errors.push(`${path}: "title" is required.`);
+  const description = str(raw.description).trim();
+  const imageUrl = str(raw.imageUrl).trim();
+  const link = str(raw.link).trim();
+  if (imageUrl && !isImageUrl(imageUrl)) {
+    errors.push(`${path}: "imageUrl" must be a full http(s) URL or an inline image data URL.`);
+  }
+  if (link && !isHttpUrl(link)) errors.push(`${path}: "link" must be a full https:// URL.`);
+  if (errors.length > start) return null;
+  const now = new Date().toISOString();
+  return {
+    id,
+    title,
+    description,
+    imageUrl,
+    link,
+    tags: normalizeStringArray(raw.tags),
+    createdAt: validDateOrNull(raw.createdAt) ?? now,
+    updatedAt: validDateOrNull(raw.updatedAt) ?? now,
+  };
+}
+
+function normalizeUser(raw: unknown, path: string, errors: string[]): User | null {
+  if (!isRecord(raw)) {
+    errors.push(`${path}: expected an object.`);
+    return null;
+  }
+  const start = errors.length;
+  const id = str(raw.id).trim();
+  const name = str(raw.name).trim();
+  const email = str(raw.email).trim();
+  const passwordHash = str(raw.passwordHash).trim();
+  if (!id) errors.push(`${path}: missing "id".`);
+  if (!name) errors.push(`${path}: "name" is required.`);
+  if (!isValidEmail(email)) errors.push(`${path}: "email" must be a valid email address.`);
+  if (!/^(sha256|fnv):[^:]+:.+$/.test(passwordHash)) {
+    errors.push(`${path}: "passwordHash" is missing or malformed.`);
+  }
+  if (raw.role !== undefined && !oneOf(raw.role, USER_ROLES)) {
+    errors.push(`${path}: "role" must be user, hrd or admin.`);
+  }
+  const role: UserRole = oneOf(raw.role, USER_ROLES) ? (raw.role as UserRole) : 'user';
+
+  if (raw.profile !== undefined && !isRecord(raw.profile)) errors.push(`${path}.profile: expected an object.`);
+  const rawProfile: Record<string, unknown> = isRecord(raw.profile) ? raw.profile : {};
+  const profile: UserProfile = {
+    headline: str(rawProfile.headline).trim(),
+    bio: str(rawProfile.bio).trim(),
+    location: str(rawProfile.location).trim(),
+    phone: str(rawProfile.phone).trim(),
+    website: str(rawProfile.website).trim(),
+    skills: normalizeStringArray(rawProfile.skills),
+    avatarUrl: str(rawProfile.avatarUrl).trim(),
+  };
+  if (profile.avatarUrl && !isImageUrl(profile.avatarUrl)) {
+    errors.push(`${path}.profile.avatarUrl: must be an image URL or an inline image data URL.`);
+  }
+  if (profile.website && !isHttpUrl(profile.website)) {
+    errors.push(`${path}.profile.website: must be a full https:// URL.`);
+  }
+
+  let portfolio: PortfolioItem[] = [];
+  if (raw.portfolio !== undefined) {
+    if (!Array.isArray(raw.portfolio)) {
+      errors.push(`${path}.portfolio: must be a list.`);
+    } else {
+      portfolio = [];
+      raw.portfolio.forEach((item, i) => {
+        const entry = normalizePortfolioItem(item, `${path}.portfolio[${i}]`, errors);
+        if (entry) portfolio.push(entry);
+      });
+    }
+  }
+
+  if (errors.length > start) return null;
+  const now = new Date().toISOString();
+  return {
+    id,
+    name,
+    email,
+    passwordHash,
+    role,
+    isCore: raw.isCore === true,
+    profile,
+    portfolio,
+    createdAt: validDateOrNull(raw.createdAt) ?? now,
+    updatedAt: validDateOrNull(raw.updatedAt) ?? now,
+  };
+}
+
+/**
+ * Keep the account invariants intact after any import/salvage:
+ * exactly one core admin (role "admin", never deletable from the UI).
+ */
+function ensureCoreAdmin(users: User[]): User[] {
+  const next = users.map((u) => ({ ...u }));
+  let coreIndex = next.findIndex((u) => u.isCore);
+  if (coreIndex === -1) {
+    // Backups made before accounts existed (or hand-edited ones) — restore the
+    // seeded admin, upgrading a user that already owns the admin email.
+    const seed = seedUsers()[0];
+    const emailIndex = next.findIndex((u) => u.email.trim().toLowerCase() === SEED_ADMIN_EMAIL);
+    if (emailIndex >= 0) {
+      next[emailIndex] = { ...next[emailIndex], isCore: true, role: 'admin' };
+      coreIndex = emailIndex;
+    } else {
+      next.push(seed);
+      coreIndex = next.length - 1;
+    }
+  }
+  for (let i = 0; i < next.length; i += 1) {
+    if (i === coreIndex) {
+      next[i].isCore = true;
+      next[i].role = 'admin';
+    } else if (next[i].isCore) {
+      next[i].isCore = false;
+    }
+  }
+  return next;
+}
+
 function normalizeAppearance(raw: unknown, path: string, errors: string[]): AppearanceSettings {
   if (raw === undefined) return { ...DEFAULT_APPEARANCE };
   if (!isRecord(raw)) {
@@ -787,6 +922,7 @@ export function validateImportObject(parsed: unknown): ImportResult {
   const rawFields = readArray('customFields');
   const rawApps = readArray('applications');
   const rawNav = payload.navItems === undefined ? null : readArray('navItems');
+  const rawUsers = payload.users === undefined ? null : readArray('users');
 
   const companies: Company[] = [];
   rawCompanies.forEach((item, i) => {
@@ -823,8 +959,14 @@ export function validateImportObject(parsed: unknown): ImportResult {
     if (navItems.length > 8) errors.push(`navItems: a maximum of 8 navigation items is supported (found ${navItems.length}).`);
   }
   const appearance = normalizeAppearance(payload.appearance, 'appearance', errors);
-
-  // Uniqueness checks
+  // Backups made before accounts existed simply get the seeded core admin.
+  let users: User[] = rawUsers === null ? seedUsers() : [];
+  if (rawUsers) {
+    rawUsers.forEach((item, i) => {
+      const u = normalizeUser(item, `users[${i}]`, errors);
+      if (u) users.push(u);
+    });
+  }
   const checkUnique = (items: Array<{ id: string; slug?: string }>, collection: string) => {
     const ids = new Set<string>();
     const slugs = new Set<string>();
@@ -843,6 +985,16 @@ export function validateImportObject(parsed: unknown): ImportResult {
   checkUnique(customFields, 'customFields');
   checkUnique(applications, 'applications');
   checkUnique(navItems, 'navItems');
+  checkUnique(
+    users.map((u) => ({ id: u.id })),
+    'users',
+  );
+  const emails = new Set<string>();
+  for (const u of users) {
+    const key = u.email.trim().toLowerCase();
+    if (emails.has(key)) errors.push(`users: duplicate email "${u.email}".`);
+    emails.add(key);
+  }
   const keys = new Set<string>();
   for (const f of customFields) {
     if (keys.has(f.key)) errors.push(`customFields: duplicate key "${f.key}".`);
@@ -883,6 +1035,7 @@ export function validateImportObject(parsed: unknown): ImportResult {
     appearance,
     navItems,
     savedJobIds,
+    users: ensureCoreAdmin(users),
   };
   return { ok: true, snapshot, summary: summarizeSnapshot(snapshot) };
 }
@@ -955,6 +1108,9 @@ export function sanitizeStoredSnapshot(raw: unknown): DatabaseSnapshot | null {
       ? DEFAULT_NAV.map((n) => ({ ...n }))
       : normalizeList('navItems', normalizeNavItem, (n) => [`id:${n.id}`, `href:${n.href}`]).slice(0, 8);
   const appearance = normalizeAppearance(raw.appearance, 'appearance', errors);
+  const users = Array.isArray(raw.users)
+    ? normalizeList('users', normalizeUser, (u) => [`id:${u.id}`, `email:${u.email.trim().toLowerCase()}`])
+    : seedUsers();
 
   const jobIds = new Set(jobs.map((j) => j.id));
   const savedJobIds = Array.isArray(raw.savedJobIds)
@@ -970,6 +1126,7 @@ export function sanitizeStoredSnapshot(raw: unknown): DatabaseSnapshot | null {
     appearance,
     navItems,
     savedJobIds,
+    users: ensureCoreAdmin(users),
   };
 }
 

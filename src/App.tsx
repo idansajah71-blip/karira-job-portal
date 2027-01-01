@@ -5,6 +5,11 @@ import { ToastProvider, useToast } from './components/ui/Toast';
 import { useAppearanceEffect } from './lib/hooks';
 import { PublicLayout } from './components/public/PublicLayout';
 import { AdminLayout } from './components/admin/AdminLayout';
+import { RequireAdmin, RequireAuth, RequireStaff } from './components/auth/Guards';
+import { SignInPage } from './pages/auth/SignInPage';
+import { SignUpPage } from './pages/auth/SignUpPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { PublicProfilePage } from './pages/PublicProfilePage';
 import { HomePage } from './pages/HomePage';
 import { JobsPage } from './pages/JobsPage';
 import { JobDetailPage } from './pages/JobDetailPage';
@@ -25,6 +30,7 @@ import { CustomFieldsPage } from './pages/admin/CustomFieldsPage';
 import { AppearancePage } from './pages/admin/AppearancePage';
 import { NavigationPage } from './pages/admin/NavigationPage';
 import { DataPage } from './pages/admin/DataPage';
+import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 
 /** Scrolls to the top of the page whenever the route (or its query string) changes. */
 function ScrollToTop() {
@@ -81,6 +87,10 @@ function AppShell() {
       <ScrollToTop />
       <RouteProgress />
       <Routes>
+        {/* Account */}
+        <Route path="/signin" element={<SignInPage />} />
+        <Route path="/signup" element={<SignUpPage />} />
+
         {/* Public site */}
         <Route path="/" element={<PublicLayout />}>
           <Route index element={<HomePage />} />
@@ -91,24 +101,105 @@ function AppShell() {
           <Route path="articles" element={<ArticlesPage />} />
           <Route path="articles/:slug" element={<ArticleDetailPage />} />
           <Route path="saved" element={<SavedPage />} />
+          <Route
+            path="profile"
+            element={
+              <RequireAuth>
+                <ProfilePage />
+              </RequireAuth>
+            }
+          />
+          <Route path="u/:id" element={<PublicProfilePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
-        {/* Employer studio (admin) */}
-        <Route path="/admin" element={<AdminLayout />}>
+        {/* Employer studio (admin) — requires an HRD or admin account */}
+        <Route
+          path="/admin"
+          element={
+            <RequireStaff>
+              <AdminLayout />
+            </RequireStaff>
+          }
+        >
           <Route index element={<DashboardPage />} />
           <Route path="jobs" element={<AdminJobsPage />} />
           <Route path="jobs/new" element={<JobEditorPage />} />
           <Route path="jobs/:id/edit" element={<JobEditorPage />} />
-          <Route path="companies" element={<AdminCompaniesPage />} />
-          <Route path="articles" element={<AdminArticlesPage />} />
-          <Route path="articles/new" element={<ArticleEditorPage />} />
-          <Route path="articles/:id/edit" element={<ArticleEditorPage />} />
           <Route path="applications" element={<AdminApplicationsPage />} />
-          <Route path="custom-fields" element={<CustomFieldsPage />} />
-          <Route path="appearance" element={<AppearancePage />} />
-          <Route path="navigation" element={<NavigationPage />} />
-          <Route path="data" element={<DataPage />} />
+          {/* Full-admin area */}
+          <Route
+            path="companies"
+            element={
+              <RequireAdmin>
+                <AdminCompaniesPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="articles"
+            element={
+              <RequireAdmin>
+                <AdminArticlesPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="articles/new"
+            element={
+              <RequireAdmin>
+                <ArticleEditorPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="articles/:id/edit"
+            element={
+              <RequireAdmin>
+                <ArticleEditorPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="custom-fields"
+            element={
+              <RequireAdmin>
+                <CustomFieldsPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="appearance"
+            element={
+              <RequireAdmin>
+                <AppearancePage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="navigation"
+            element={
+              <RequireAdmin>
+                <NavigationPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="data"
+            element={
+              <RequireAdmin>
+                <DataPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="users"
+            element={
+              <RequireAdmin>
+                <AdminUsersPage />
+              </RequireAdmin>
+            }
+          />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Route>
       </Routes>
