@@ -284,10 +284,6 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
                   <UserPlus className="h-4 w-4" aria-hidden="true" />
                   Create account
                 </Link>
-                <Link to="/admin/jobs/new" onClick={onClose} className="btn btn-ghost w-full">
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  Post a job
-                </Link>
               </div>
             </div>
           )}
@@ -366,15 +362,9 @@ function Header() {
                 <UserMenu user={me} />
               </>
             ) : (
-              <>
-                <Link to="/signin" className="btn btn-ghost btn-sm">
-                  Sign in
-                </Link>
-                <Link to="/admin/jobs/new" className="btn btn-primary btn-sm">
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  Post a job
-                </Link>
-              </>
+              <Link to="/signin" className="btn btn-ghost btn-sm">
+                Sign in
+              </Link>
             )}
           </div>
 
