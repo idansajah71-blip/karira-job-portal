@@ -68,6 +68,25 @@ Tabel **tidak perlu dibuat** — `api.php` otomatis membuat tabel
 
 ## 3. Upload file ke `htdocs`
 
+**Cara cepat — upload zip (disarankan):**
+
+1. Ambil `karira-deploy.zip` di folder project (sudah dibuat saat persiapan;
+   kalau belum ada, jalankan `npm run build` lalu zip isi folder `dist/`).
+2. Panel → **Online File Manager** → masuk ke folder `htdocs/`.
+3. Upload `karira-deploy.zip` → klik kanan → **Extract** → OK → hapus zip-nya.
+   Hasilnya langsung:
+
+   ```
+   htdocs/
+   ├── index.html
+   ├── assets/          ← folder
+   ├── api.php
+   ├── config.php
+   └── .htaccess
+   ```
+
+**Cara manual — upload file satu per satu:**
+
 1. Panel → **Online File Manager** → masuk ke folder `htdocs/`.
 2. Upload **seluruh isi** folder `dist/` dari komputer Anda (bukan folder
    `dist`-nya, isinya saja) ke `htdocs/`:

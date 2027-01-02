@@ -20,3 +20,6 @@ Thumbs.db
 
 # Local cloud-sync test database
 .karira.sqlite
+
+# Deploy artifact (rebuilt from dist/)
+karira-deploy.zip
