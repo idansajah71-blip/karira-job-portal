@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, Globe, MapPin, UserRound } from 'lucide-react';
 import { useDB } from '../lib/store';
 import { ROLE_LABELS, useCurrentUser } from '../lib/auth';
 import { useDocumentTitle } from '../lib/hooks';
+import { bannerTemplateCss } from '../lib/utils';
 import { UserAvatar } from '../components/UserMenu';
 
 /** Public profile + portfolio — anyone can view it via /u/:id. */
@@ -10,6 +12,7 @@ export function PublicProfilePage() {
   const { id } = useParams();
   const user = useDB((s) => (id ? (s.users.find((u) => u.id === id) ?? null) : null));
   const me = useCurrentUser();
+  const [bannerFailed, setBannerFailed] = useState('');
   useDocumentTitle(user ? `${user.name} · Karira` : 'Profile not found · Karira');
 
   if (!user) {
@@ -32,6 +35,7 @@ export function PublicProfilePage() {
 
   const isMe = me?.id === user.id;
   const { profile } = user;
+  const bannerUrl = profile.bannerUrl?.trim() ?? '';
 
   return (
     <div className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-6">
@@ -40,23 +44,31 @@ export function PublicProfilePage() {
         Back to jobs
       </Link>
 
-      {/* Header card */}
+      {/* Header card — avatar sits on top of the cover banner */}
       <div className="card overflow-hidden">
-        <div className="h-20 w-full bg-gradient-to-r from-brand to-accent opacity-90" aria-hidden="true" />
-        <div className="px-5 pb-5 sm:px-6">
+        <div className="relative h-32 w-full sm:h-40">
+          <div className="absolute inset-0" style={{ background: bannerTemplateCss(profile.bannerTemplate) }} aria-hidden="true" />
+          {bannerUrl && bannerFailed !== bannerUrl ? (
+            <img
+              src={bannerUrl}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+              onError={() => setBannerFailed(bannerUrl)}
+            />
+          ) : null}
+          <span className="absolute bottom-3 left-5 rounded-full ring-4 ring-white sm:bottom-4 sm:left-6">
+            <UserAvatar user={user} className="h-20 w-20 text-xl shadow-lg sm:h-24 sm:w-24" />
+          </span>
+        </div>
+        <div className="px-5 pb-5 pt-4 sm:px-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-start sm:gap-4">
-              <span className="-mt-12 shrink-0 self-start rounded-full ring-4 ring-white sm:self-auto">
-                <UserAvatar user={user} className="h-20 w-20 text-xl shadow-lg" />
-              </span>
-              <div className="min-w-0 sm:pt-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="break-words text-2xl font-bold tracking-tight text-slate-950">{user.name}</h1>
-                  <span className="badge badge-brand">{ROLE_LABELS[user.role]}</span>
-                  {isMe ? <span className="badge badge-neutral">This is you</span> : null}
-                </div>
-                {profile.headline ? <p className="mt-1 text-sm font-semibold text-slate-600">{profile.headline}</p> : null}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="break-words text-2xl font-bold tracking-tight text-slate-950">{user.name}</h1>
+                <span className="badge badge-brand">{ROLE_LABELS[user.role]}</span>
+                {isMe ? <span className="badge badge-neutral">This is you</span> : null}
               </div>
+              {profile.headline ? <p className="mt-1 text-sm font-semibold text-slate-600">{profile.headline}</p> : null}
             </div>
             {isMe ? (
               <Link to="/profile" className="btn btn-secondary w-full shrink-0 justify-center sm:w-auto">

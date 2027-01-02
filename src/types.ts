@@ -199,6 +199,10 @@ export interface UserProfile {
   skills: string[];
   /** Avatar photo: remote URL or compressed data URL. Empty = initials. */
   avatarUrl: string;
+  /** Public profile cover photo: remote URL or compressed data URL. Empty = color template. */
+  bannerUrl?: string;
+  /** Id of the gradient template used when there is no bannerUrl. Defaults to "brand". */
+  bannerTemplate?: string;
 }
 
 export interface User {

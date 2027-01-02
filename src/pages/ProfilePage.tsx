@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Check,
   ExternalLink,
   Eye,
+  Image as ImageIcon,
   KeyRound,
   Pencil,
   Plus,
@@ -14,7 +16,7 @@ import {
 import { useDB } from '../lib/store';
 import { ROLE_LABELS, hashNewPassword, useCurrentUser, verifyPassword } from '../lib/auth';
 import { useDocumentTitle } from '../lib/hooks';
-import { formatDate, isHttpUrl } from '../lib/utils';
+import { BANNER_TEMPLATES, bannerTemplateCss, cn, formatDate, isHttpUrl, isImageUrl } from '../lib/utils';
 import { Field, TagInput, describedBy } from '../components/ui/Form';
 import { ImagePicker } from '../components/ui/ImageField';
 import { ConfirmDialog, Modal } from '../components/ui/Modal';
@@ -82,6 +84,62 @@ export function ProfilePage() {
         </div>
         <div className="p-5 sm:p-6">
           <AboutForm />
+        </div>
+      </div>
+
+      {/* ------------------------------ Banner ----------------------------- */}
+      <div className="card mb-6 p-5 sm:p-6">
+        <div className="mb-4 flex items-center gap-2.5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-500">
+            <ImageIcon className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-bold text-slate-950">Profile banner</h2>
+            <p className="text-xs leading-relaxed text-slate-500">
+              Cover at the top of your public profile — pick a color template or upload your own photo.
+            </p>
+          </div>
+        </div>
+
+        {/* Preview */}
+        <div
+          className="relative mb-4 h-24 w-full overflow-hidden rounded-xl ring-1 ring-slate-200 sm:h-32"
+          style={{ background: bannerTemplateCss(me.profile.bannerTemplate) }}
+          aria-hidden="true"
+        >
+          {me.profile.bannerUrl ? (
+            <img src={me.profile.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          ) : null}
+        </div>
+
+        {/* Color templates */}
+        <p className="text-[13px] font-semibold text-slate-800">Color template</p>
+        <p className="mb-2.5 text-xs text-slate-500">Used automatically when you haven’t uploaded a banner photo.</p>
+        <div className="flex flex-wrap gap-2">
+          {BANNER_TEMPLATES.map((template) => {
+            const active = (me.profile.bannerTemplate ?? 'brand') === template.id;
+            return (
+              <button
+                key={template.id}
+                type="button"
+                onClick={() => useDB.getState().updateUser(me.id, { profile: { bannerTemplate: template.id } })}
+                className={cn(
+                  'flex items-center gap-1.5 rounded-full border-2 px-3.5 py-1.5 text-xs font-bold text-white transition-transform hover:scale-105',
+                  active ? 'border-slate-900 ring-2 ring-slate-900/15' : 'border-white shadow-[0_0_0_1px_rgba(15,23,42,0.15)]',
+                )}
+                style={{ background: template.css }}
+                aria-pressed={active}
+              >
+                {active ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                {template.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Custom photo */}
+        <div className="mt-5 border-t border-slate-100 pt-4">
+          <BannerPhotoField userId={me.id} value={me.profile.bannerUrl ?? ''} />
         </div>
       </div>
 
@@ -386,6 +444,69 @@ function AboutForm() {
         </button>
       </div>
     </form>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Banner photo field (upload or paste URL)                                  */
+/* -------------------------------------------------------------------------- */
+
+function BannerPhotoField({ userId, value }: { userId: string; value: string }) {
+  const [url, setUrl] = useState(value);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = (next: string) => {
+    const trimmed = next.trim();
+    if (trimmed && !isImageUrl(trimmed)) {
+      setError('Enter a full https:// image URL, or leave empty to use the color template.');
+      return;
+    }
+    setError(null);
+    setUrl(trimmed);
+    useDB.getState().updateUser(userId, { profile: { bannerUrl: trimmed } });
+  };
+
+  return (
+    <div className="space-y-3">
+      <Field
+        label="Banner photo"
+        htmlFor="profile-banner-url"
+        optional
+        error={error ?? undefined}
+        hint="Recommended size: 1600 × 320 px (5:1 wide). It displays at 128 px tall on phones and 160 px on desktop — object-cover crops the rest. PNG, JPG, or WEBP up to 2 MB."
+      >
+        <ImagePicker
+          id="profile-banner-file"
+          value={value}
+          onChange={(next) => {
+            setError(null);
+            setUrl(next);
+            useDB.getState().updateUser(userId, { profile: { bannerUrl: next } });
+          }}
+          maxDimension={1600}
+          previewClassName="h-16 w-28"
+          hint="PNG, JPG, WEBP, or SVG · up to 2 MB · resized to 1600px automatically"
+        />
+        <input
+          id="profile-banner-url"
+          type="url"
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          onBlur={(event) => save(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              save(event.currentTarget.value);
+            }
+          }}
+          placeholder="https://example.com/banner.jpg"
+          className="input mt-2"
+          autoComplete="off"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy('profile-banner-url', error)}
+        />
+      </Field>
+    </div>
   );
 }
 

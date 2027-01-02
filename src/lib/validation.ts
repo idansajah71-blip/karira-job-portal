@@ -35,6 +35,7 @@ import {
 } from '../types';
 import { APP_SIGNATURE, DB_VERSION, DEFAULT_APPEARANCE, DEFAULT_NAV, SEED_ADMIN_EMAIL, seedUsers } from './seed';
 import {
+  BANNER_TEMPLATE_IDS,
   closingInfo,
   isHexColor,
   isHttpUrl,
@@ -761,9 +762,14 @@ function normalizeUser(raw: unknown, path: string, errors: string[]): User | nul
     website: str(rawProfile.website).trim(),
     skills: normalizeStringArray(rawProfile.skills),
     avatarUrl: str(rawProfile.avatarUrl).trim(),
+    bannerUrl: str(rawProfile.bannerUrl).trim(),
+    bannerTemplate: oneOf(rawProfile.bannerTemplate, BANNER_TEMPLATE_IDS) ? str(rawProfile.bannerTemplate).trim() : 'brand',
   };
   if (profile.avatarUrl && !isImageUrl(profile.avatarUrl)) {
     errors.push(`${path}.profile.avatarUrl: must be an image URL or an inline image data URL.`);
+  }
+  if (profile.bannerUrl && !isImageUrl(profile.bannerUrl)) {
+    errors.push(`${path}.profile.bannerUrl: must be an image URL or an inline image data URL.`);
   }
   if (profile.website && !isHttpUrl(profile.website)) {
     errors.push(`${path}.profile.website: must be a full https:// URL.`);

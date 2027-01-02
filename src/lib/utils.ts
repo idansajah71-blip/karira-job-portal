@@ -410,3 +410,27 @@ export const BRAND_COLOR_PRESETS = [
   { name: 'Crimson', primary: '#BE2F4B', accent: '#F2B33D' },
   { name: 'Graphite', primary: '#1F2937', accent: '#3B82F6' },
 ];
+
+export interface BannerTemplate {
+  id: string;
+  label: string;
+  /** CSS background (gradient) for the public profile cover. */
+  css: string;
+}
+
+/** Color templates for the public profile banner (used when no banner photo is set). */
+export const BANNER_TEMPLATES: BannerTemplate[] = [
+  { id: 'brand', label: 'Brand', css: 'linear-gradient(120deg, var(--color-brand) 0%, var(--color-accent) 100%)' },
+  { id: 'ocean', label: 'Ocean', css: 'linear-gradient(120deg, #2447E0 0%, #0EA5E9 100%)' },
+  { id: 'sunset', label: 'Sunset', css: 'linear-gradient(120deg, #DB2777 0%, #F59E0B 100%)' },
+  { id: 'forest', label: 'Forest', css: 'linear-gradient(120deg, #059669 0%, #65A30D 100%)' },
+  { id: 'violet', label: 'Violet', css: 'linear-gradient(120deg, #5B3FD9 0%, #C026D3 100%)' },
+  { id: 'coral', label: 'Coral', css: 'linear-gradient(120deg, #BE2F4B 0%, #F97362 100%)' },
+  { id: 'slate', label: 'Slate', css: 'linear-gradient(120deg, #1F2937 0%, #64748B 100%)' },
+];
+
+export const BANNER_TEMPLATE_IDS = BANNER_TEMPLATES.map((t) => t.id) as [string, ...string[]];
+
+export function bannerTemplateCss(id: string | undefined): string {
+  return BANNER_TEMPLATES.find((t) => t.id === id)?.css ?? BANNER_TEMPLATES[0].css;
+}
