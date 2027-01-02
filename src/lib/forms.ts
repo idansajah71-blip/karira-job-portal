@@ -26,6 +26,7 @@ export function jobToFormValues(job: Job): JobFormValues {
     closingAt: job.closingAt ?? null,
     applyUrl: job.applyUrl ?? '',
     applyEmail: job.applyEmail ?? '',
+    bannerUrl: job.bannerUrl ?? '',
   };
 }
 
@@ -54,6 +55,7 @@ export function emptyJobFormValues(companyId = ''): JobFormValues {
     closingAt: null,
     applyUrl: '',
     applyEmail: '',
+    bannerUrl: '',
   };
 }
 

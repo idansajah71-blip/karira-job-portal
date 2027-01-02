@@ -41,17 +41,24 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-6">
-      <div className="mb-6 flex flex-col gap-1">
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Your account</p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem]">My profile</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
-          Keep your details current and showcase your best work — candidates with a complete profile stand out to recruiters.
-        </p>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Your account</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem]">My profile</h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
+            Keep your details current and showcase your best work — candidates with a complete profile stand out to
+            recruiters.
+          </p>
+        </div>
+        <Link to={`/u/${me.id}`} className="btn btn-secondary shrink-0">
+          <Eye className="h-4 w-4" aria-hidden="true" />
+          View public profile
+        </Link>
       </div>
 
       {/* ------------------------------ Identity ----------------------------- */}
       <div className="card mb-6 overflow-hidden">
-        <div className="flex flex-col gap-5 border-b border-slate-100 bg-slate-50/60 p-5 sm:flex-row sm:items-center sm:p-6">
+        <div className="flex flex-col gap-5 border-b border-slate-100 bg-slate-50/60 p-5 sm:flex-row sm:items-start sm:p-6">
           <ImagePicker
             id="profile-avatar"
             value={me.profile.avatarUrl}
@@ -59,21 +66,19 @@ export function ProfilePage() {
             previewClassName="h-20 w-20 rounded-full"
             uploadLabel="Change photo"
             hint="PNG, JPG, WEBP, or SVG · resized automatically"
-            className="shrink-0"
+            className="w-full shrink-0 sm:w-72"
           />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-xl font-bold text-slate-950">{me.name}</h2>
+              <h2 className="min-w-0 break-words text-xl font-bold text-slate-950">{me.name}</h2>
               <span className="badge badge-brand">{ROLE_LABELS[me.role]}</span>
             </div>
-            <p className="mt-1 truncate text-sm text-slate-500">{me.email}</p>
+            <p className="mt-1 break-words text-sm text-slate-500">{me.email}</p>
             <p className="mt-0.5 text-xs text-slate-400">Member since {formatDate(me.createdAt)}</p>
-            {me.profile.headline ? <p className="mt-2 text-sm font-medium text-slate-700">{me.profile.headline}</p> : null}
+            {me.profile.headline ? (
+              <p className="mt-2 break-words text-sm font-medium text-slate-700">{me.profile.headline}</p>
+            ) : null}
           </div>
-          <Link to={`/u/${me.id}`} className="btn btn-secondary shrink-0">
-            <Eye className="h-4 w-4" aria-hidden="true" />
-            View public profile
-          </Link>
         </div>
         <div className="p-5 sm:p-6">
           <AboutForm />

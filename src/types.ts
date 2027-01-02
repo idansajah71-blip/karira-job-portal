@@ -92,6 +92,8 @@ export interface Job {
   closingAt?: string | null;
   applyUrl?: string;
   applyEmail?: string;
+  /** Optional cover photo shown at the top of the job detail page; empty = no banner. */
+  bannerUrl?: string;
   createdAt: string;
   updatedAt: string;
 }

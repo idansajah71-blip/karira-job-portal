@@ -11,10 +11,12 @@ import {
   SearchX,
   Star,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { useDB } from '../../lib/store';
 import { useDocumentTitle } from '../../lib/hooks';
+import { readImageFile } from '../../lib/image';
 import {
   companyToFormValues,
   emptyCompanyFormValues,
@@ -62,10 +64,34 @@ export function AdminCompaniesPage() {
   const companies = useDB((s) => s.companies);
   const jobs = useDB((s) => s.jobs);
   const deleteCompany = useDB((s) => s.deleteCompany);
+  const setCompanyLogo = useDB((s) => s.setCompanyLogo);
 
   const [search, setSearch] = useState('');
   const [formState, setFormState] = useState<{ company: Company | null } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Company | null>(null);
+  const logoTargetRef = useRef<Company | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+
+  // Quick logo upload straight from the list row (no need to open Edit).
+  const requestLogoUpload = (company: Company) => {
+    logoTargetRef.current = company;
+    logoInputRef.current?.click();
+  };
+
+  const handleLogoFile = async (file: File | null | undefined) => {
+    const target = logoTargetRef.current;
+    if (!file || !target) return;
+    try {
+      const dataUrl = await readImageFile(file, { maxDimension: 512 });
+      setCompanyLogo(target.id, dataUrl);
+      toast.success('Logo updated', `“${target.name}” now uses the new logo.`);
+    } catch (err) {
+      toast.error('Could not read that image', err instanceof Error ? err.message : 'Try a PNG, JPG, or WEBP file.');
+    } finally {
+      if (logoInputRef.current) logoInputRef.current.value = '';
+      logoTargetRef.current = null;
+    }
+  };
 
   // Dashboard’s “Add a company” shortcut links here with ?new=1.
   useEffect(() => {
@@ -134,6 +160,7 @@ export function AdminCompaniesPage() {
     const linked = jobCounts.get(company.id)?.total ?? 0;
     return [
       { label: 'Edit company', icon: Pencil, onSelect: () => setFormState({ company }) },
+      { label: 'Upload logo', icon: Upload, onSelect: () => requestLogoUpload(company) },
       { label: 'Post a job here', icon: Briefcase, onSelect: () => navigate(`/admin/jobs/new?company=${encodeURIComponent(company.id)}`) },
       {
         label: 'View public page',
@@ -349,6 +376,16 @@ export function AdminCompaniesPage() {
           onClose={() => setFormState(null)}
         />
       ) : null}
+
+      {/* Quick logo upload target — triggered from a row’s ActionMenu. */}
+      <input
+        ref={logoInputRef}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        aria-label="Upload company logo"
+        onChange={(event) => void handleLogoFile(event.target.files?.[0])}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
@@ -653,7 +690,13 @@ function CompanyFormModal({ company, onClose }: { company: Company | null; onClo
           <div className="rounded-2xl border border-slate-200 p-4">
             <p className="text-[13px] font-semibold text-slate-800">Brand &amp; logo</p>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <Field label="Brand color" htmlFor="company-color" required error={errors.brandColor}>
+              <Field
+                label="Brand color"
+                htmlFor="company-color"
+                required
+                error={errors.brandColor}
+                hint="Used for the monogram and the generated banner (when no banner photo is uploaded)."
+              >
                 <div className="flex items-center gap-2">
                   <input
                     type="color"

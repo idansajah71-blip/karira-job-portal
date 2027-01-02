@@ -43,15 +43,15 @@ export function PublicProfilePage() {
       {/* Header card */}
       <div className="card overflow-hidden">
         <div className="h-20 w-full bg-gradient-to-r from-brand to-accent opacity-90" aria-hidden="true" />
-        <div className="-mt-10 px-5 pb-5 sm:px-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex min-w-0 items-end gap-4">
-              <span className="rounded-full ring-4 ring-white">
+        <div className="px-5 pb-5 sm:px-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-start sm:gap-4">
+              <span className="-mt-12 shrink-0 self-start rounded-full ring-4 ring-white sm:self-auto">
                 <UserAvatar user={user} className="h-20 w-20 text-xl shadow-lg" />
               </span>
-              <div className="min-w-0 pb-1">
+              <div className="min-w-0 sm:pt-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-2xl font-bold tracking-tight text-slate-950">{user.name}</h1>
+                  <h1 className="break-words text-2xl font-bold tracking-tight text-slate-950">{user.name}</h1>
                   <span className="badge badge-brand">{ROLE_LABELS[user.role]}</span>
                   {isMe ? <span className="badge badge-neutral">This is you</span> : null}
                 </div>
@@ -59,7 +59,7 @@ export function PublicProfilePage() {
               </div>
             </div>
             {isMe ? (
-              <Link to="/profile" className="btn btn-secondary shrink-0">
+              <Link to="/profile" className="btn btn-secondary w-full shrink-0 justify-center sm:w-auto">
                 Edit profile
               </Link>
             ) : null}

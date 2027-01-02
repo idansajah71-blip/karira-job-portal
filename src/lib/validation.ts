@@ -75,6 +75,7 @@ export interface JobFormValues {
   closingAt: string | null;
   applyUrl: string;
   applyEmail: string;
+  bannerUrl: string;
 }
 
 export interface CompanyFormValues {
@@ -193,6 +194,9 @@ export function validateJobForm(
   }
   if (values.applyEmail.trim() && !isValidEmail(values.applyEmail)) {
     e.applyEmail = 'Enter a valid email address (or leave empty).';
+  }
+  if (values.bannerUrl.trim() && !isImageUrl(values.bannerUrl)) {
+    e.bannerUrl = 'Enter a full image URL starting with https://, upload an image, or leave empty for no banner.';
   }
 
   if (values.closingAt) {
@@ -518,6 +522,8 @@ function normalizeJob(raw: unknown, path: string, errors: string[]): Job | null 
   if (applyUrl && !isHttpUrl(applyUrl)) errors.push(`${path}: "applyUrl" must be a full http(s) URL.`);
   const applyEmail = str(raw.applyEmail).trim();
   if (applyEmail && !isValidEmail(applyEmail)) errors.push(`${path}: "applyEmail" is not a valid email address.`);
+  const bannerUrl = str(raw.bannerUrl).trim();
+  if (bannerUrl && !isImageUrl(bannerUrl)) errors.push(`${path}: "bannerUrl" must be a full http(s) URL or an inline image data URL.`);
 
   const postedAt = raw.postedAt === undefined ? new Date().toISOString() : validDateOrNull(raw.postedAt);
   if (!postedAt) errors.push(`${path}: "postedAt" is not a valid date.`);
@@ -555,6 +561,7 @@ function normalizeJob(raw: unknown, path: string, errors: string[]): Job | null 
     closingAt,
     applyUrl,
     applyEmail,
+    bannerUrl,
     createdAt: validDateOrNull(raw.createdAt) ?? (postedAt as string),
     updatedAt: validDateOrNull(raw.updatedAt) ?? now,
   };

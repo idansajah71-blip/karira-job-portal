@@ -104,6 +104,7 @@ export function JobDetailPage() {
   const jobs = useDB((s) => s.jobs);
   const companies = useDB((s) => s.companies);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [bannerFailed, setBannerFailed] = useState('');
   const toast = useToast();
 
   useDocumentTitle(job && job.status === 'published' ? job.title : 'Role unavailable');
@@ -176,6 +177,18 @@ export function JobDetailPage() {
                 openings.
               </p>
             </div>
+          </div>
+        ) : null}
+
+        {/* Job banner (optional photo) */}
+        {job.bannerUrl?.trim() && bannerFailed !== job.bannerUrl.trim() ? (
+          <div className="card mb-6 overflow-hidden p-0">
+            <img
+              src={job.bannerUrl.trim()}
+              alt=""
+              className="h-44 w-full object-cover sm:h-56"
+              onError={() => setBannerFailed(job.bannerUrl?.trim() ?? '')}
+            />
           </div>
         ) : null}
 

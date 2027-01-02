@@ -137,6 +137,7 @@ function cleanJobValues(values: JobFormValues): Omit<Job, 'id' | 'postedAt' | 'c
     closingAt: clampClosedDate(values.closingAt, values.status),
     applyUrl: values.applyUrl.trim(),
     applyEmail: values.applyEmail.trim(),
+    bannerUrl: values.bannerUrl.trim(),
   };
 }
 
@@ -150,6 +151,7 @@ export interface DB extends DatabaseSnapshot {
   /* Companies */
   createCompany(input: CompanyFormValues): Company;
   updateCompany(id: string, input: CompanyFormValues): Company | null;
+  setCompanyLogo(id: string, logoUrl: string): Company | null;
   deleteCompany(id: string): { ok: boolean; error?: string };
   /* Articles */
   createArticle(input: ArticleFormValues): Article;
@@ -341,6 +343,14 @@ export const useDB = create<DB>()((set, get) => ({
       featured: input.featured,
       updatedAt: now,
     };
+    set((s) => ({ companies: s.companies.map((c) => (c.id === id ? next : c)) }));
+    return next;
+  },
+
+  setCompanyLogo(id, logoUrl) {
+    const existing = get().companies.find((c) => c.id === id);
+    if (!existing) return null;
+    const next: Company = { ...existing, logoUrl: logoUrl.trim(), updatedAt: new Date().toISOString() };
     set((s) => ({ companies: s.companies.map((c) => (c.id === id ? next : c)) }));
     return next;
   },

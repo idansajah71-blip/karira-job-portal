@@ -59,6 +59,7 @@ import {
   type SegmentedOption,
 } from '../../components/ui/Form';
 import { ConfirmDialog } from '../../components/ui/Modal';
+import { ImagePicker } from '../../components/ui/ImageField';
 import { AdminPageHeader, EmptyState, JobStatusBadge } from '../../components/ui/Misc';
 import { useToast } from '../../components/ui/Toast';
 
@@ -742,6 +743,45 @@ function JobEditor({ jobId }: { jobId: string | null }) {
                   hint="Press Enter or comma to add. Skills help candidates find this role in search."
                 />
               </div>
+            </section>
+
+            {/* Media */}
+            <section className="card p-5 sm:p-6" aria-labelledby="job-media-heading">
+              <div className="mb-5">
+                <h2 id="job-media-heading" className="text-base font-bold text-slate-950">
+                  Job banner
+                </h2>
+                <p className="mt-0.5 text-sm text-slate-500">
+                  Optional cover photo shown at the top of this job’s detail page. Leave empty for the plain layout.
+                </p>
+              </div>
+              <Field
+                label="Banner image"
+                htmlFor="job-banner-url"
+                optional
+                error={errors.bannerUrl}
+                hint="Upload a wide photo, or paste a full https:// URL — leave empty for no banner."
+              >
+                <ImagePicker
+                  id="job-banner-file"
+                  value={values.bannerUrl}
+                  onChange={(next) => update('bannerUrl', next)}
+                  maxDimension={1600}
+                  previewClassName="h-16 w-28"
+                  hint="PNG, JPG, WEBP, or SVG · up to 2 MB · resized to 1600px automatically"
+                />
+                <input
+                  id="job-banner-url"
+                  type="url"
+                  value={values.bannerUrl}
+                  onChange={(event) => update('bannerUrl', event.target.value)}
+                  placeholder="https://example.com/banner.jpg"
+                  className="input mt-2"
+                  autoComplete="off"
+                  aria-invalid={errors.bannerUrl ? true : undefined}
+                  aria-describedby={describedBy('job-banner-url', errors.bannerUrl, true)}
+                />
+              </Field>
             </section>
 
             {/* Application options */}
